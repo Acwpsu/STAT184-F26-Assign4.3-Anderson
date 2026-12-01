@@ -20,3 +20,11 @@ admission_rates_gender_major <- data %>%
         .groups = "drop"
     )
 ```
+
+## Results
+
+Overall, 44.3% of male applicants and 34.6% of female applicants were accepted, a gap of about 9.7 percentage points. Male applicants submitted more applications to Majors A and B, which had the highest overall admission rates. Female applicants submitted more applications to Majors C and E, which had lower admission rates.
+
+![Grouped bar chart comparing male and female admission rates within each major](admission-rates-by-major-and-gender.png)
+
+The plot shows that the direction of the gender gap varied by major. Female applicants had the largest advantage in Major A, while male applicants had higher admission rates in some other majors. The results show why it matters to consider where people applied when interpreting the overall gap. Determining whether discrimination occurred would require additional evidence.

@@ -31,4 +31,4 @@ The plot shows that the direction of the gender gap varied by major. Female appl
 
 ## Contact
 
-For questions about this project, contact Anderson White at [Penn State email](mailto:YOUR_PENN_STATE_EMAIL).
+For questions about this project, contact Anderson White at [Penn State email](acw6019@psu.edu).

@@ -1,0 +1,259 @@
+---
+title: "Berkeley Admissions Bias Study"
+authors:
+  - "Anderson White"
+  - "Loki"
+date: "2026-11-17"
+date-modified: now
+format:
+  typst:
+    toc: true
+output-file: "Berkeley_Admissions_Bias_Study.pdf"
+bibliography: references.bib
+citeproc: true
+execute:
+  eval: true
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: load-packages
+
+# Load packages for plotting, data manipulation, and tables
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(knitr)
+```
+
+```{r}
+#| label: load-data
+
+# Read the admissions data from the document's folder
+data <- readxl::read_excel("berkeley_dataset.xlsx")
+```
+
+# Background
+
+## Data and Context
+
+This analysis examines UC Berkeley admissions in 1973 to explore differences in admission outcomes by gender. Each row represents one application, with variables recording the year, major, gender, and admission outcome. The dataset contains `r nrow(data)` applications.
+
+![Sather Gate at UC Berkeley. Photo credit: UC Berkeley College of Computing, Data Science, and Society [@berkeleyGate].](berkeley_gate.jpg){#fig-campus width="70%" fig-alt="People walking beneath the decorative arch of Sather Gate at UC Berkeley."}
+
+@fig-campus shows the university campus whose 1973 admissions outcomes are examined in this report.
+
+The analysis focuses on three questions:
+
+- How do overall admission rates differ by gender?
+- How do application patterns differ across majors?
+- How do admission rates compare within each major?
+
+**Admission rate** is the proportion of applications that resulted in acceptance.
+
+For additional background, see the [R documentation on UC Berkeley admissions](https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/UCBAdmissions.html). That related dataset describes six departments, while this assignment's data also include an Other category.
+
+# Exploratory Data Analysis
+
+```{r}
+#| label: explore-data
+
+# Inspect the first observations and summarize each variable
+head(data)
+summary(data)
+
+# Count admission outcomes for each gender
+table(data$Gender, data$Admission)
+```
+
+# Admission Rates by Gender
+
+@tbl-gender shows that approximately 44.3% of male applicants were accepted, compared with 34.6% of female applicants.
+
+```{r}
+#| label: tbl-gender
+#| tbl-cap: "Admission Rates by Gender"
+#| tbl-pos: H
+#| echo: true
+
+# Calculate the total applications, acceptances, and admission rate by gender
+admission_rates_gender <- data %>%
+  group_by(Gender) %>%
+  summarize(
+    Total = n(),
+    Accepted = sum(Admission == "Accepted"),
+    `Admission Rate` = Accepted / Total,
+    .groups = "drop"
+  )
+
+# Display the results as a table
+kable(
+  admission_rates_gender,
+  digits = 3
+)
+```
+
+# Admission Rates by Major
+
+@tbl-major shows substantial differences in admission rates across majors. Major A had the highest rate, approximately 73.4%, while Major F had the lowest, approximately 6.6%.
+
+```{r}
+#| label: tbl-major
+#| tbl-cap: "Admission Rates by Major"
+#| tbl-pos: H
+
+# Calculate the total applications, acceptances, and admission rate by major
+admission_rate_major <- data %>%
+  group_by(Major) %>%
+  summarize(
+    Total = n(),
+    Accepted = sum(Admission == "Accepted"),
+    Admission_Rate = Accepted / Total,
+    .groups = "drop"
+  )
+
+# Display the results as a table
+kable(
+  admission_rate_major,
+  digits = 3
+)
+```
+
+# Applications by Major and Gender
+
+```{r}
+#| label: fig-applications
+#| fig-cap: "Total Applications by Major and Gender"
+#| fig-alt: "Grouped bars compare applications by major and gender. Male applicants outnumber female applicants in Majors A and B."
+#| fig-height: 4
+#| fig-pos: H
+
+# Count applications for each combination of major and gender
+applications_gender_major <- data %>%
+  group_by(Major, Gender) %>%
+  summarize(
+    Total = n(),
+    .groups = "drop"
+  )
+
+# Compare application counts across majors and genders
+ggplot(
+  applications_gender_major,
+  aes(x = Major, y = Total, fill = Gender)
+) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(
+    x = "Major",
+    y = "Applications"
+  ) +
+  theme_minimal()
+```
+
+@fig-applications compares application counts by major and gender. Male applicants submitted more applications to Majors A and B, which had the highest overall admission rates. Female applicants submitted more applications than male applicants to Majors C and E, which had lower overall admission rates. This suggests that where applicants applied matters when interpreting the overall gender difference.
+
+# Admission Rates by Major and Gender
+
+```{r}
+#| label: fig-admission-rates
+#| fig-cap: "Admission Rates by Major and Gender"
+#| fig-alt: "Grouped bars compare admission rates by gender within each major. The gender with the higher rate varies across majors."
+#| fig-height: 4
+#| fig-pos: H
+
+# Calculate admission rates within each major and gender
+admission_rates_gender_major <- data %>%
+  group_by(Major, Gender) %>%
+  summarize(
+    Total = n(),
+    Accepted = sum(Admission == "Accepted"),
+    Admission_Rate = Accepted / Total,
+    .groups = "drop"
+  )
+
+# Compare admission rates across majors and genders
+ggplot(
+  admission_rates_gender_major,
+  aes(x = Major, y = Admission_Rate, fill = Gender)
+) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(
+    x = "Major",
+    y = "Admission Rate"
+  ) +
+  theme_minimal()
+```
+
+@fig-admission-rates compares admission rates within majors. Admission rates varied across majors for both genders. Female applicants had higher admission rates in some majors, while male applicants had higher rates in others. The overall advantage for male applicants was therefore not consistent across every major.
+
+# Differences in Admission Rates
+
+```{r}
+#| label: fig-rate-differences
+#| fig-cap: "Difference Between Male and Female Admission Rates by Major"
+#| fig-alt: "Bars show male minus female admission rates by major. Negative bars favor female applicants; positive bars favor male applicants."
+#| fig-height: 4
+#| fig-pos: H
+
+# Place male and female admission rates in separate columns
+# Calculate the male admission rate minus the female admission rate
+admission_rate_diff <- admission_rates_gender_major %>%
+  select(Major, Gender, Admission_Rate) %>%
+  pivot_wider(
+    names_from = Gender,
+    values_from = Admission_Rate
+  ) %>%
+  mutate(Difference = M - F)
+
+# Plot the difference in admission rates for each major
+ggplot(
+  admission_rate_diff,
+  aes(x = Major, y = Difference, fill = Difference > 0)
+) +
+  geom_bar(stat = "identity") +
+  scale_fill_manual(
+    values = c("FALSE" = "darkgreen", "TRUE" = "skyblue"),
+    breaks = c("FALSE", "TRUE"),
+    labels = c("Female Higher", "Male Higher")
+  ) +
+  labs(
+    x = "Major",
+    y = "Difference (Male - Female)"
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dotted",
+    color = "black",
+    linewidth = 1
+  ) +
+  theme_minimal() +
+  theme(legend.title = element_blank())
+```
+
+@fig-rate-differences shows the difference between male and female admission rates. Positive bars show majors where male applicants had higher admission rates, while negative bars show majors where female applicants had higher admission rates. Major A had the largest difference favoring female applicants. Comparing these differences shows why the overall admission rates do not tell the full story.
+
+# Conclusion
+
+Overall, approximately 44.3% of male applicants were accepted, compared with 34.6% of female applicants. However, applicants applied to different combinations of majors, and those majors had substantially different admission rates. Within majors, the differences did not consistently favor male applicants.
+
+The main takeaway is that *major should be considered when comparing admission outcomes by gender*. These summaries and graphs do not establish whether discrimination occurred or whether the differences are statistically significant.
+
+{{< pagebreak >}}
+
+# References
+
+::: {#refs}
+:::
+
+{{< pagebreak >}}
+
+# Code Appendix
+
+```{r}
+#| label: codeAppend
+#| ref-label: !expr knitr::all_labels()
+#| echo: true
+#| eval: false
+
+```
